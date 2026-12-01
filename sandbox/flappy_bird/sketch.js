@@ -54,7 +54,7 @@ function startGame() {
     spawnTimer = 2000;
     dt = 16;
     last = performance.now();
-    main(0);
+    requestAnimationFrame(main);
 }
 
 function createPipe() {
@@ -145,6 +145,8 @@ function main(currentTime) {
     spawnTimer += dt;
 
     last = currentTime;
+
+    console.log(dt)
     
     
 
@@ -158,9 +160,9 @@ function main(currentTime) {
     
     if (spawnTimer > 3000) { // broken here
         createPipe();
-        spawnTimer += -3000;
+        spawnTimer += -3000.0;
     }
-    console.log(spawnTimer)
+   // console.log(spawnTimer)
 
     frame += 1;
 
