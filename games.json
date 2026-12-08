@@ -26,10 +26,10 @@
       "id": "sandbox_Aero_dodger",
       "folderName": "Aero_dodger",
       "title": "Aero Dodger",
-      "developer": "Unknown",
-      "ai": "Unknown",
-      "date": "Unknown",
-      "iconUrl": "assets/default_icon.png",
+      "developer": "Declan Wilbern",
+      "ai": "Full AI",
+      "date": "Dec 2026",
+      "iconUrl": "sandbox/Aero_dodger/icon.png",
       "url": "sandbox/Aero_dodger/index.html"
     },
     {
