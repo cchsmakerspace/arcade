@@ -23,6 +23,16 @@
   ],
   "sandbox": [
     {
+      "id": "sandbox_Aero_dodger",
+      "folderName": "Aero_dodger",
+      "title": "Aero Dodger",
+      "developer": "Unknown",
+      "ai": "Unknown",
+      "date": "Unknown",
+      "iconUrl": "assets/default_icon.png",
+      "url": "sandbox/Aero_dodger/index.html"
+    },
+    {
       "id": "sandbox_Apache_Copter",
       "folderName": "Apache_Copter",
       "title": "Apache Copter",
