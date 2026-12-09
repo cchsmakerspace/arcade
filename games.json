@@ -73,6 +73,16 @@
       "url": "sandbox/NHL26_Remastered/index.html"
     },
     {
+      "id": "sandbox_Pick_a_Lock",
+      "folderName": "Pick_a_Lock",
+      "title": "Pick a Lock",
+      "developer": "Allu Parkkinen",
+      "ai": "Full AI",
+      "date": "Dec 2026",
+      "iconUrl": "sandbox/Pick_a_Lock/icon.png",
+      "url": "sandbox/Pick_a_Lock/index.html"
+    },
+    {
       "id": "sandbox_Super_Asteroid_Dodger",
       "folderName": "Super_Asteroid_Dodger",
       "title": "Super Asteroid Dodger",

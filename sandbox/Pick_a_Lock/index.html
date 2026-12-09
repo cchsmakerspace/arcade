@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pick a Lock – High Score Challenge</title>
+    <!-- Ladataan moderni ja selkeä fontti -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Perusasetukset ja responsiivinen asettelu */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Fredoka', 'Inter', sans-serif;
+            /* Pankin holvin teräksinen tausta */
+            background-color: #161b22;
+            background-image: 
+                radial-gradient(circle at 50% 54%, rgba(56, 189, 248, 0.08) 0%, rgba(13, 17, 23, 0.85) 68%, #090c10 100%),
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 4px),
+                linear-gradient(180deg, #1f2937 0%, #0f172a 100%);
+            color: #f8fafc;
+            height: 100vh;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            transition: background-color 0.2s ease;
+        }
+
+        /* Virheanimaatio taustalle */
+        body.flash-error {
+            background-image: radial-gradient(circle at center, #7f1d1d 0%, #450a0a 100%);
+        }
+
+        /* Yläpalkki (HUD) */
+        header {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 540px;
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        header button {
+            pointer-events: auto;
+        }
+
+        .title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: clamp(1.2rem, 4vw, 1.55rem);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #38bdf8;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Äänipainike */
+        .sound-btn {
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: #f8fafc;
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        .sound-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+            transform: translateY(-2px);
+        }
+
+        .sound-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* Pelkistetyt piste- ja ennätystekstit suoraan holvin päällä */
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 4px 12px;
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #cbd5e1;
+            font-weight: 700;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.15;
+            text-shadow: 0 3px 12px rgba(0, 0, 0, 0.95);
+        }
+
+        .stat-box.best .stat-value {
+            color: #facc15;
+        }
+
+        /* Koko ruudun peittävä pelialue (Canvas) */
+        main {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        /* Aloitusohje ruudun alaosassa holvin päällä */
+        .bottom-hint {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 16px 24px 28px;
+            text-align: center;
+            z-index: 10;
+            min-height: 76px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .hint-pill {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(6px);
+            border: 1.5px solid rgba(56, 189, 248, 0.5);
+            color: #e0f2fe;
+            padding: 10px 20px;
+            border-radius: 999px;
+            font-size: clamp(0.95rem, 3.5vw, 1.1rem);
+            font-weight: 600;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+            animation: pulseHint 2s infinite ease-in-out;
+            transition: opacity 0.25s ease;
+        }
+
+        .hint-pill.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @keyframes pulseHint {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        /* Game Over -näkymä */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: #1e293b;
+            border: 2px solid rgba(255, 255, 255, 0.12);
+            border-radius: 28px;
+            padding: 32px 24px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+            transform: scale(0.9);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal h2 {
+            font-size: 1.9rem;
+            color: #f87171;
+            margin-bottom: 8px;
+        }
+
+        .new-record-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #facc15 0%, #f59e0b 100%);
+            color: #422006;
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding: 6px 16px;
+            border-radius: 999px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 15px rgba(250, 204, 21, 0.4);
+            animation: popBadge 0.5s ease;
+        }
+
+        .new-record-badge.hidden {
+            display: none;
+        }
+
+        @keyframes popBadge {
+            0% { transform: scale(0.5); }
+            70% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+
+        .modal-scores {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 20px 0 26px;
+        }
+
+        .modal-score-card {
+            background: #0f172a;
+            border-radius: 18px;
+            padding: 14px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .modal-score-card span {
+            display: block;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .modal-score-card strong {
+            font-size: 2rem;
+            color: #ffffff;
+        }
+
+        .modal-score-card.best strong {
+            color: #facc15;
+        }
+
+        /* Pelaa uudelleen -nappi */
+        .play-again-btn {
+            width: 100%;
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+            border: none;
+            border-bottom: 5px solid #15803d;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 1.25rem;
+            font-weight: 700;
+            padding: 16px 24px;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            box-shadow: 0 8px 20px rgba(22, 163, 74, 0.35);
+        }
+
+        .play-again-btn:hover {
+            filter: brightness(1.06);
+            transform: translateY(-2px);
+        }
+
+        .play-again-btn:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        /* Ennätystaulun ja nimensyötön tyylit */
+        .name-entry-box {
+            margin: 14px 0 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .name-entry-box.hidden {
+            display: none;
+        }
+
+        .name-entry-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .name-input {
+            flex: 1;
+            min-width: 0;
+            background: #0f172a;
+            border: 2px solid rgba(56, 189, 248, 0.35);
+            border-radius: 14px;
+            padding: 10px 14px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.15s ease;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .name-input:focus {
+            border-color: #38bdf8;
+        }
+
+        .save-score-btn {
+            background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+            border: none;
+            border-bottom: 4px solid #ca8a04;
+            color: #422006;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            padding: 10px 16px;
+            border-radius: 14px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.12s ease;
+        }
+
+        .save-score-btn:active {
+            transform: translateY(2px);
+        }
+
+        .saved-confirmation {
+            color: #4ade80;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .saved-confirmation.hidden {
+            display: none;
+        }
+
+        .leaderboard-box {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            text-align: left;
+            max-height: 175px;
+            overflow-y: auto;
+        }
+
+        .leaderboard-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #facc15;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .leaderboard-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.92rem;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: rgba(30, 41, 59, 0.65);
+        }
+
+        .leaderboard-item.top-1 {
+            background: rgba(250, 204, 21, 0.14);
+            border: 1px solid rgba(250, 204, 21, 0.3);
+        }
+
+        .leaderboard-rank {
+            font-weight: 700;
+            color: #94a3b8;
+            width: 26px;
+        }
+
+        .leaderboard-item.top-1 .leaderboard-rank {
+            color: #facc15;
+        }
+
+        .leaderboard-name {
+            flex: 1;
+            color: #f8fafc;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding-right: 8px;
+        }
+
+        .leaderboard-score {
+            font-weight: 700;
+            color: #38bdf8;
+        }
+
+        .leaderboard-empty {
+            color: #64748b;
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .start-hall-btn {
+            width: 100%;
+            margin-top: 10px;
+            background: rgba(30, 41, 59, 0.9);
+            border: 2px solid rgba(250, 204, 21, 0.35);
+            color: #facc15;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+            padding: 12px 18px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .start-hall-btn:hover {
+            background: rgba(250, 204, 21, 0.12);
+        }
+
+        /* Aloitusruutu (Start Screen) ennen peliä */
+        .start-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.78);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 60;
+            transition: opacity 0.25s ease;
+        }
+
+        .start-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .start-modal {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid rgba(56, 189, 248, 0.28);
+            border-radius: 28px;
+            padding: 32px 24px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+        }
+
+        .start-modal h2 {
+            font-size: 2rem;
+            color: #38bdf8;
+            margin-bottom: 6px;
+            text-shadow: 0 2px 10px rgba(56, 189, 248, 0.3);
+        }
+
+        .start-subtitle {
+            color: #94a3b8;
+            font-size: 0.95rem;
+            margin-bottom: 22px;
+            font-weight: 500;
+        }
+
+        .lang-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #cbd5e1;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .lang-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 26px;
+        }
+
+        .lang-btn {
+            background: rgba(30, 41, 59, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 12px 10px;
+            border-radius: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.15s ease;
+        }
+
+        .lang-btn:last-child {
+            grid-column: span 2;
+        }
+
+        .lang-btn:hover {
+            background: rgba(51, 65, 85, 0.95);
+            border-color: rgba(56, 189, 248, 0.4);
+        }
+
+        .lang-btn.active {
+            background: rgba(56, 189, 248, 0.18);
+            border-color: #38bdf8;
+            color: #ffffff;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
+        }
+
+        .start-game-btn {
+            width: 100%;
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border: none;
+            border-bottom: 5px solid #0369a1;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 1.3rem;
+            font-weight: 700;
+            padding: 16px 24px;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            box-shadow: 0 8px 24px rgba(2, 132, 199, 0.4);
+        }
+
+        .start-game-btn:hover {
+            filter: brightness(1.06);
+            transform: translateY(-2px);
+        }
+
+        .start-game-btn:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        /* Ohjaimen yhdistysmerkki */
+        .gamepad-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(56, 189, 248, 0.15);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #7dd3fc;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-top: 12px;
+        }
+
+        .gamepad-badge.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Aloitusruutu ennen peliä -->
+    <div id="startScreenOverlay" class="start-overlay">
+        <div class="start-modal">
+            <h2 id="startScreenTitle">Pick a Lock</h2>
+            <p id="startScreenSubtitle" class="start-subtitle">High Score Challenge</p>
+            
+            <span id="langSelectLabel" class="lang-label">Select Language</span>
+            <div class="lang-grid" id="langGrid">
+                <button type="button" class="lang-btn" data-lang="fi">🇫🇮 Suomi</button>
+                <button type="button" class="lang-btn active" data-lang="en">🇬🇧 English</button>
+                <button type="button" class="lang-btn" data-lang="de">🇩🇪 Deutsch</button>
+                <button type="button" class="lang-btn" data-lang="fr">🇫🇷 Français</button>
+                <button type="button" class="lang-btn" data-lang="ja">🇯🇵 日本語</button>
+            </div>
+
+            <button type="button" id="startGameBtn" class="start-game-btn">Start Game</button>
+            <button type="button" id="toggleStartBoardBtn" class="start-hall-btn">🏆 Hall of Fame</button>
+            <div id="gamepadBadge" class="gamepad-badge hidden">🎮 Controller Ready (Press X)</div>
+
+            <div id="startLeaderboardBox" class="leaderboard-box" style="display: none; margin-top: 14px; margin-bottom: 0;">
+                <div class="leaderboard-title">
+                    <span id="startBoardTitle">🏆 Hall of Fame</span>
+                </div>
+                <ul id="startLeaderboardList" class="leaderboard-list"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yläpalkki: Otsikko, äänikytkin ja pistelaskurit -->
+    <header>
+        <div class="title-row">
+            <h1 id="headerTitle">Pick a Lock – High Score</h1>
+            <button id="soundToggle" class="sound-btn" aria-label="Toggle sound" title="Sound">
+                <!-- Äänikuvake (SVG) -->
+                <svg id="iconSoundOn" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg id="iconSoundOff" style="display: none;" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+            </button>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-box">
+                <span id="scoreLabel" class="stat-label">Score</span>
+                <span id="scoreDisplay" class="stat-value">0</span>
+            </div>
+            <div class="stat-box best">
+                <span id="bestLabel" class="stat-label">Best</span>
+                <span id="bestDisplay" class="stat-value">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Pelin piirtoalue -->
+    <main id="canvasContainer">
+        <canvas id="gameCanvas"></canvas>
+    </main>
+
+    <!-- Alaosan ohjeteksti -->
+    <div class="bottom-hint">
+        <div id="startHint" class="hint-pill">Tap or press Space / X to start</div>
+    </div>
+
+    <!-- Peli ohi -ponnahdusikkuna -->
+    <div id="gameOverOverlay" class="overlay">
+        <div class="modal">
+            <h2 id="gameOverTitle">Lock Jammed!</h2>
+            <div id="newRecordBadge" class="new-record-badge hidden">🏆 New High Score!</div>
+            
+            <div class="modal-scores">
+                <div class="modal-score-card">
+                    <span id="modalScoreLabel">Score</span>
+                    <strong id="finalScore">0</strong>
+                </div>
+                <div class="modal-score-card best">
+                    <span id="modalBestLabel">Best</span>
+                    <strong id="finalBest">0</strong>
+                </div>
+            </div>
+
+            <!-- Nimen tallennus tulostauluun -->
+            <div id="nameEntryBox" class="name-entry-box hidden">
+                <div class="name-entry-row">
+                    <input type="text" id="playerNameInput" class="name-input" maxlength="16" placeholder="Your name...">
+                    <button type="button" id="saveScoreBtn" class="save-score-btn">Save</button>
+                </div>
+            </div>
+            <div id="savedConfirmation" class="saved-confirmation hidden">✓ Saved to Hall of Fame!</div>
+
+            <!-- Ennätystaulu -->
+            <div class="leaderboard-box">
+                <div class="leaderboard-title">
+                    <span id="modalBoardTitle">🏆 Hall of Fame</span>
+                </div>
+                <ul id="modalLeaderboardList" class="leaderboard-list"></ul>
+            </div>
+
+            <button id="playAgainBtn" class="play-again-btn">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Tiirikoi lukko – Ennätyskisa
+         * Pääpelilogiikka, Web Audio -ääniefektit, peliohjaintuki ja Canvas-piirto.
+         */
+
+        // Monikieliset käännökset (Suomi, Englanti, Saksa, Ranska, Japani)
+        const TRANSLATIONS = {
+            fi: {
+                pageTitle: 'Tiirikoi lukko – Ennätyskisa',
+                startTitle: 'Tiirikoi lukko',
+                startSubtitle: 'Ennätyskisa',
+                langLabel: 'Valitse kieli',
+                startBtn: 'Aloita peli',
+                headerTitle: 'Tiirikoi lukko – Ennätys',
+                score: 'Pisteet',
+                best: 'Ennätys',
+                hint: 'Napauta tai paina Välilyönti / X',
+                gameOver: 'Lukko jumiutui!',
+                newRecord: '🏆 Uusi ennätys!',
+                playAgain: 'Pelaa uudelleen',
+                hallOfFame: '🏆 Ennätystaulu',
+                namePlaceholder: 'Kirjoita nimesi...',
+                saveBtn: 'Tallenna',
+                savedMsg: '✓ Tulos tallennettu historiaan!',
+                emptyBoard: 'Ei vielä tuloksia. Ole ensimmäinen!',
+                gamepadReady: '🎮 Peliohjain yhdistetty (Paina X)'
+            },
+            en: {
+                pageTitle: 'Pick a Lock – High Score Challenge',
+                startTitle: 'Pick a Lock',
+                startSubtitle: 'High Score Challenge',
+                langLabel: 'Select Language',
+                startBtn: 'Start Game',
+                headerTitle: 'Pick a Lock – High Score',
+                score: 'Score',
+                best: 'Best',
+                hint: 'Tap or press Space / X to start',
+                gameOver: 'Lock Jammed!',
+                newRecord: '🏆 New High Score!',
+                playAgain: 'Play Again',
+                hallOfFame: '🏆 Hall of Fame',
+                namePlaceholder: 'Enter your name...',
+                saveBtn: 'Save',
+                savedMsg: '✓ Saved to Hall of Fame!',
+                emptyBoard: 'No records yet. Be the first!',
+                gamepadReady: '🎮 Controller Connected (Press X)'
+            },
+            de: {
+                pageTitle: 'Schloss knacken – Highscore',
+                startTitle: 'Schloss knacken',
+                startSubtitle: 'Highscore-Jagd',
+                langLabel: 'Sprache wählen',
+                startBtn: 'Spiel starten',
+                headerTitle: 'Schloss knacken – Rekord',
+                score: 'Punkte',
+                best: 'Rekord',
+                hint: 'Tippen oder Leertaste / X drücken',
+                gameOver: 'Schloss klemmt!',
+                newRecord: '🏆 Neuer Rekord!',
+                playAgain: 'Nochmal spielen',
+                hallOfFame: '🏆 Bestenliste',
+                namePlaceholder: 'Dein Name...',
+                saveBtn: 'Speichern',
+                savedMsg: '✓ In der Bestenliste gespeichert!',
+                emptyBoard: 'Noch keine Rekorde. Sei der Erste!',
+                gamepadReady: '🎮 Controller verbunden (X drücken)'
+            },
+            fr: {
+                pageTitle: 'Crocheter la serrure – Record',
+                startTitle: 'Crocheter la serrure',
+                startSubtitle: 'Défi Meilleur Score',
+                langLabel: 'Choisir la langue',
+                startBtn: 'Commencer',
+                headerTitle: 'Crocheter – Meilleur Score',
+                score: 'Score',
+                best: 'Record',
+                hint: 'Touchez ou appuyez sur Espace / X',
+                gameOver: 'Serrure bloquée !',
+                newRecord: '🏆 Nouveau Record !',
+                playAgain: 'Rejouer',
+                hallOfFame: '🏆 Classement',
+                namePlaceholder: 'Votre nom...',
+                saveBtn: 'Enregistrer',
+                savedMsg: '✓ Enregistré dans le classement !',
+                emptyBoard: 'Aucun record. Soyez le premier !',
+                gamepadReady: '🎮 Manette connectée (Appuyez sur X)'
+            },
+            ja: {
+                pageTitle: 'ピック・ア・ロック – ハイスコア',
+                startTitle: 'ピック・ア・ロック',
+                startSubtitle: 'ハイスコアチャレンジ',
+                langLabel: '言語を選択',
+                startBtn: 'ゲーム開始',
+                headerTitle: 'ピック・ア・ロック – 記録挑戦',
+                score: 'スコア',
+                best: 'ベスト',
+                hint: 'タップまたはスペース / X で開始',
+                gameOver: 'ロックが詰まった！',
+                newRecord: '🏆 新記録達成！',
+                playAgain: 'もう一度プレイ',
+                hallOfFame: '🏆 ランキング',
+                namePlaceholder: '名前を入力...',
+                saveBtn: '保存',
+                savedMsg: '✓ ランキングに保存しました！',
+                emptyBoard: 'まだ記録がありません。最初の挑戦者になろう！',
+                gamepadReady: '🎮 コントローラー接続済み (Xボタン)'
+            }
+        };
+
+        let currentLang = 'en';
+
+        // DOM-elementit
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        const startScreenOverlay = document.getElementById('startScreenOverlay');
+        const startScreenTitle = document.getElementById('startScreenTitle');
+        const startScreenSubtitle = document.getElementById('startScreenSubtitle');
+        const langSelectLabel = document.getElementById('langSelectLabel');
+        const startGameBtn = document.getElementById('startGameBtn');
+        const langButtons = document.querySelectorAll('.lang-btn');
+        const gamepadBadge = document.getElementById('gamepadBadge');
+
+        const headerTitle = document.getElementById('headerTitle');
+        const scoreLabel = document.getElementById('scoreLabel');
+        const bestLabel = document.getElementById('bestLabel');
+        const gameOverTitle = document.getElementById('gameOverTitle');
+        const modalScoreLabel = document.getElementById('modalScoreLabel');
+        const modalBestLabel = document.getElementById('modalBestLabel');
+
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const bestDisplay = document.getElementById('bestDisplay');
+        const startHint = document.getElementById('startHint');
+        const soundToggle = document.getElementById('soundToggle');
+        const iconSoundOn = document.getElementById('iconSoundOn');
+        const iconSoundOff = document.getElementById('iconSoundOff');
+
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalBestEl = document.getElementById('finalBest');
+        const newRecordBadge = document.getElementById('newRecordBadge');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+
+        // Ennätystaulun DOM-elementit
+        const nameEntryBox = document.getElementById('nameEntryBox');
+        const playerNameInput = document.getElementById('playerNameInput');
+        const saveScoreBtn = document.getElementById('saveScoreBtn');
+        const savedConfirmation = document.getElementById('savedConfirmation');
+        const modalBoardTitle = document.getElementById('modalBoardTitle');
+        const modalLeaderboardList = document.getElementById('modalLeaderboardList');
+        const toggleStartBoardBtn = document.getElementById('toggleStartBoardBtn');
+        const startLeaderboardBox = document.getElementById('startLeaderboardBox');
+        const startBoardTitle = document.getElementById('startBoardTitle');
+        const startLeaderboardList = document.getElementById('startLeaderboardList');
+
+        // Pelin tilamuuttujat
+        const STORAGE_KEY = 'tiirikoi_lukko_ennatys_v1';
+        const LEADERBOARD_KEY = 'tiirikoi_lukko_leaderboard_v1';
+        const LAST_NAME_KEY = 'tiirikoi_lukko_last_name_v1';
+
+        let gameState = 'START_SCREEN'; // 'START_SCREEN', 'READY', 'PLAYING', 'GAMEOVER'
+        let score = 0;
+        let bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+        let scoreSavedForRun = false;
+        let gameOverLockTime = 0;
+
+        // Käännöslogiikka
+        function applyLanguage(lang) {
+            if (!TRANSLATIONS[lang]) return;
+            currentLang = lang;
+            const t = TRANSLATIONS[lang];
+
+            document.documentElement.lang = lang;
+            document.title = t.pageTitle;
+            startScreenTitle.textContent = t.startTitle;
+            startScreenSubtitle.textContent = t.startSubtitle;
+            langSelectLabel.textContent = t.langLabel;
+            startGameBtn.textContent = t.startBtn;
+            headerTitle.textContent = t.headerTitle;
+            scoreLabel.textContent = t.score;
+            bestLabel.textContent = t.best;
+            startHint.textContent = t.hint;
+            gameOverTitle.textContent = t.gameOver;
+            newRecordBadge.textContent = t.newRecord;
+            modalScoreLabel.textContent = t.score;
+            modalBestLabel.textContent = t.best;
+            playAgainBtn.textContent = t.playAgain;
+            toggleStartBoardBtn.textContent = t.hallOfFame;
+            startBoardTitle.textContent = t.hallOfFame;
+            modalBoardTitle.textContent = t.hallOfFame;
+            playerNameInput.placeholder = t.namePlaceholder;
+            saveScoreBtn.textContent = t.saveBtn;
+            savedConfirmation.textContent = t.savedMsg;
+            gamepadBadge.textContent = t.gamepadReady;
+
+            langButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === lang);
+            });
+
+            renderLeaderboards();
+        }
+
+        // Ennätystaulun hallinta
+        function getLeaderboard() {
+            try {
+                const raw = localStorage.getItem(LEADERBOARD_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveToLeaderboard(name, pts) {
+            const cleanName = (name || '').trim().slice(0, 16) || 'Player';
+            localStorage.setItem(LAST_NAME_KEY, cleanName);
+
+            const board = getLeaderboard();
+            board.push({ name: cleanName, score: pts, date: Date.now() });
+            board.sort((a, b) => b.score - a.score || a.date - b.date);
+            const top10 = board.slice(0, 10);
+            localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(top10));
+            renderLeaderboards();
+        }
+
+        function renderLeaderboards() {
+            const board = getLeaderboard();
+            const t = TRANSLATIONS[currentLang];
+            const lists = [modalLeaderboardList, startLeaderboardList];
+
+            lists.forEach(listEl => {
+                if (!listEl) return;
+                listEl.innerHTML = '';
+
+                if (board.length === 0) {
+                    const emptyLi = document.createElement('li');
+                    emptyLi.className = 'leaderboard-empty';
+                    emptyLi.textContent = t.emptyBoard;
+                    listEl.appendChild(emptyLi);
+                    return;
+                }
+
+                board.forEach((entry, index) => {
+                    const li = document.createElement('li');
+                    li.className = 'leaderboard-item' + (index === 0 ? ' top-1' : '');
+
+                    const rankSpan = document.createElement('span');
+                    rankSpan.className = 'leaderboard-rank';
+                    rankSpan.textContent = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
+
+                    const nameSpan = document.createElement('span');
+                    nameSpan.className = 'leaderboard-name';
+                    nameSpan.textContent = entry.name;
+
+                    const scoreSpan = document.createElement('span');
+                    scoreSpan.className = 'leaderboard-score';
+                    scoreSpan.textContent = entry.score;
+
+                    li.appendChild(rankSpan);
+                    li.appendChild(nameSpan);
+                    li.appendChild(scoreSpan);
+                    listEl.appendChild(li);
+                });
+            });
+        }
+
+        // Lukon ja viisarin fysiikat (radiaaneina, -PI/2 on suoraan ylhäällä)
+        let pinAngle = -Math.PI / 2;
+        let pinDirection = 1; // 1 = myötäpäivään, -1 = vastapäivään
+        let baseSpeed = 2.15; // rad/s
+        let currentSpeed = baseSpeed;
+        let targetAngle = 0;
+
+        // Osumatoleranssi (radiaaneina)
+        const HIT_TOLERANCE = 0.25;
+        let passedTarget = false;
+
+        // Visuaaliset animaatiot
+        let shackleOffset = 0; // Lukon sangan nousu animaatiossa
+        let shakeTime = 0;
+        let hitFlash = 0;
+        let particles = [];
+        let lastFrameTime = 0;
+
+        // Äänijärjestelmä (Web Audio API - ei vaadi ulkoisia äänitiedostoja)
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            if (type === 'hit') {
+                // Terävä metallinen "klik" ja nouseva sävel putken mukaan
+                const pitchBoost = Math.min(score * 14, 420);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(520 + pitchBoost, now);
+                osc.frequency.exponentialRampToValueAtTime(980 + pitchBoost, now + 0.08);
+
+                gain.gain.setValueAtTime(0.28, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'record') {
+                // Juhlava sointu uudelle ennätykselle
+                const freqs = [523.25, 659.25, 783.99, 1046.50];
+                freqs.forEach((f, idx) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(f, now + idx * 0.06);
+                    g.gain.setValueAtTime(0.18, now + idx * 0.06);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.35);
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.start(now + idx * 0.06);
+                    o.stop(now + idx * 0.06 + 0.36);
+                });
+            } else if (type === 'fail') {
+                // Matala surina virheestä
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(175, now);
+                osc.frequency.linearRampToValueAtTime(85, now + 0.32);
+
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.36);
+            }
+        }
+
+        // Äänikytkin
+        soundToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            soundEnabled = !soundEnabled;
+            iconSoundOn.style.display = soundEnabled ? 'block' : 'none';
+            iconSoundOff.style.display = soundEnabled ? 'none' : 'block';
+            if (soundEnabled) initAudio();
+        });
+
+        // Kulmien normalisointi [-PI, PI] välille
+        function normalizeAngle(angle) {
+            let a = angle % (Math.PI * 2);
+            if (a > Math.PI) a -= Math.PI * 2;
+            if (a < -Math.PI) a += Math.PI * 2;
+            return a;
+        }
+
+        function angleDistance(a, b) {
+            return Math.abs(normalizeAngle(a - b));
+        }
+
+        // Arpoo uuden kohdepallon riittävän kauas nykyisestä viisarista
+        function spawnNextTarget(isFirst = false) {
+            const minDistance = isFirst ? 1.1 : 1.05; // Vähintään ~60 astetta matkaa
+            const maxDistance = Math.PI * 1.65;       // Enintään ~295 astetta
+
+            // Kohde ilmestyy viisarin kulkusuuntaan eteenpäin
+            const randomOffset = minDistance + Math.random() * (maxDistance - minDistance);
+            targetAngle = normalizeAngle(pinAngle + pinDirection * randomOffset);
+            passedTarget = false;
+        }
+
+        // Luo kipinäpartikkeleita onnistuneesta osumasta
+        function createHitParticles(x, y) {
+            for (let i = 0; i < 14; i++) {
+                const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.4;
+                const speed = 90 + Math.random() * 160;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1.0,
+                    size: 3 + Math.random() * 4,
+                    color: Math.random() > 0.3 ? '#facc15' : '#38bdf8'
+                });
+            }
+        }
+
+        // Pelin nollaus
+        function resetGame(autoStart = false) {
+            score = 0;
+            scoreSavedForRun = false;
+            scoreDisplay.textContent = '0';
+            bestDisplay.textContent = bestScore;
+
+            pinAngle = -Math.PI / 2;
+            pinDirection = 1;
+            currentSpeed = baseSpeed;
+            shackleOffset = 0;
+            shakeTime = 0;
+            hitFlash = 0;
+            particles = [];
+
+            spawnNextTarget(true);
+
+            gameOverOverlay.classList.remove('active');
+            document.body.classList.remove('flash-error');
+
+            if (autoStart) {
+                gameState = 'PLAYING';
+                startHint.classList.add('hidden');
+            } else {
+                gameState = 'READY';
+                startHint.classList.remove('hidden');
+            }
+        }
+
+        // Pelaajan painallus / napautus pelin aikana
+        function handleAction() {
+            if (gameState === 'GAMEOVER' || gameState === 'START_SCREEN') return;
+
+            initAudio();
+
+            // Ensimmäinen painallus käynnistää liikkeen
+            if (gameState === 'READY') {
+                gameState = 'PLAYING';
+                startHint.classList.add('hidden');
+                return;
+            }
+
+            if (gameState === 'PLAYING') {
+                const dist = angleDistance(pinAngle, targetAngle);
+
+                if (dist <= HIT_TOLERANCE) {
+                    // ONNISTUNUT OSUMA!
+                    score++;
+                    scoreDisplay.textContent = score;
+                    hitFlash = 1.0;
+                    shackleOffset = 14; // Sanka hypähtää hieman
+
+                    // Lasketaan partikkelien sijainti ruudulla
+                    const lockGeom = getLockGeometry();
+                    const px = lockGeom.cx + Math.cos(targetAngle) * lockGeom.trackRadius;
+                    const py = lockGeom.cy + Math.sin(targetAngle) * lockGeom.trackRadius;
+                    createHitParticles(px, py);
+
+                    playSound('hit');
+
+                    // Käännetään suunta ja kasvatetaan nopeutta maltillisesti
+                    pinDirection *= -1;
+                    currentSpeed = Math.min(baseSpeed + score * 0.065, 5.2);
+
+                    // Uusi kohde
+                    spawnNextTarget(false);
+                } else {
+                    // HUTI -> GAME OVER
+                    triggerGameOver();
+                }
+            }
+        }
+
+        // Häviötilanne
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            gameOverLockTime = performance.now();
+            shakeTime = 0.4;
+            document.body.classList.add('flash-error');
+
+            let isNewRecord = false;
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem(STORAGE_KEY, bestScore.toString());
+                bestDisplay.textContent = bestScore;
+                isNewRecord = true;
+            }
+
+            if (isNewRecord && score > 0) {
+                playSound('record');
+                newRecordBadge.classList.remove('hidden');
+            } else {
+                playSound('fail');
+                newRecordBadge.classList.add('hidden');
+            }
+
+            finalScoreEl.textContent = score;
+            finalBestEl.textContent = bestScore;
+
+            // Näytetään nimen tallennusmahdollisuus jos tulos > 0
+            savedConfirmation.classList.add('hidden');
+            if (score > 0) {
+                nameEntryBox.classList.remove('hidden');
+                playerNameInput.value = localStorage.getItem(LAST_NAME_KEY) || '';
+            } else {
+                nameEntryBox.classList.add('hidden');
+            }
+            renderLeaderboards();
+
+            setTimeout(() => {
+                document.body.classList.remove('flash-error');
+                gameOverOverlay.classList.add('active');
+            }, 320);
+        }
+
+        // Yleispätevä toiminto (näppäimistö + peliohjain)
+        function triggerUniversalAction() {
+            if (document.activeElement === playerNameInput) {
+                playerNameInput.blur();
+            }
+            if (gameState === 'START_SCREEN') {
+                initAudio();
+                startScreenOverlay.classList.add('hidden');
+                resetGame(false);
+            } else if (gameState === 'READY' || gameState === 'PLAYING') {
+                handleAction();
+            } else if (gameState === 'GAMEOVER') {
+                if (performance.now() - gameOverLockTime > 320) {
+                    resetGame(true);
+                }
+            }
+        }
+
+        // ==========================================
+        // PELIOHJAINTUKI (Gamepad API - toimii yhdessä näppäimistön kanssa)
+        // ==========================================
+        let prevGamepadActionPressed = false;
+        let gamepadIntervalId = null;
+
+        function pollGamepad() {
+            if (!navigator.getGamepads) return;
+            let gamepads = [];
+            try {
+                gamepads = navigator.getGamepads() || [];
+            } catch (e) {
+                return;
+            }
+
+            let anyConnected = false;
+            let actionPressed = false;
+
+            for (let i = 0; i < gamepads.length; i++) {
+                const gp = gamepads[i];
+                if (!gp) continue;
+                anyConnected = true;
+
+                // Tarkistetaan yleisimmät X/A-painikkeet (PS X = 0, Xbox A = 0, Xbox X = 2, vaihtoehtoiset = 1/3)
+                if (gp.buttons && gp.buttons.length > 0) {
+                    const checkIndices = [0, 1, 2, 3];
+                    for (let j = 0; j < checkIndices.length; j++) {
+                        const btn = gp.buttons[checkIndices[j]];
+                        if (btn && (btn.pressed || btn.value > 0.5)) {
+                            actionPressed = true;
+                            break;
+                        }
+                    }
+                }
+                if (actionPressed) break;
+            }
+
+            // Näytetään ohjainmerkki aloitusruudussa jos ohjain on yhdistetty
+            if (anyConnected) {
+                gamepadBadge.classList.remove('hidden');
+            }
+
+            // Reagoidaan vain uuden painalluksen alkaessa (ei jatkuvaa sarjatulta)
+            if (actionPressed && !prevGamepadActionPressed) {
+                triggerUniversalAction();
+            }
+
+            prevGamepadActionPressed = actionPressed;
+        }
+
+        window.addEventListener('gamepadconnected', () => {
+            gamepadBadge.classList.remove('hidden');
+            if (!gamepadIntervalId) {
+                gamepadIntervalId = setInterval(pollGamepad, 16);
+            }
+        });
+
+        window.addEventListener('gamepaddisconnected', () => {
+            gamepadBadge.classList.add('hidden');
+        });
+
+        // Käynnistetään kyselysilmukka heti (toimii myös jos ohjain oli jo yhdistetty ennen sivun latausta)
+        gamepadIntervalId = setInterval(pollGamepad, 16);
+
+        // ==========================================
+        // NÄPPÄIMISTÖ-, HIIRI- JA KOSKETUSKONTROLLIT
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            // Sallitaan kirjoittaminen nimikenttään normaalisti
+            if (document.activeElement === playerNameInput) {
+                if (e.code === 'Enter') {
+                    e.preventDefault();
+                    saveScoreBtn.click();
+                }
+                return;
+            }
+
+            // Välilyönti (Space) tai X-näppäin toimivat molemmat pelin toimintonappeina
+            if (e.code === 'Space' || e.key === ' ' || e.code === 'KeyX' || e.key === 'x' || e.key === 'X') {
+                e.preventDefault();
+                if (e.repeat) return; // Estetään näppäimen pohjassa pitämisen toisto
+                triggerUniversalAction();
+            }
+        });
+
+        // Kosketus ja hiiri pelialueella
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            handleAction();
+        });
+
+        // Aloitusruudun kielivalitsin ja käynnistyspainike
+        langButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                applyLanguage(btn.dataset.lang);
+            });
+        });
+
+        startGameBtn.addEventListener('click', () => {
+            initAudio();
+            startScreenOverlay.classList.add('hidden');
+            resetGame(false);
+        });
+
+        // Aloitusruudun Ennätystaulu-nappi
+        toggleStartBoardBtn.addEventListener('click', () => {
+            const isHidden = startLeaderboardBox.style.display === 'none';
+            startLeaderboardBox.style.display = isHidden ? 'block' : 'none';
+            if (isHidden) {
+                renderLeaderboards();
+            }
+        });
+
+        // Tuloksen tallennus ennätystauluun
+        saveScoreBtn.addEventListener('click', () => {
+            if (scoreSavedForRun || score <= 0) return;
+            saveToLeaderboard(playerNameInput.value, score);
+            scoreSavedForRun = true;
+            nameEntryBox.classList.add('hidden');
+            savedConfirmation.classList.remove('hidden');
+        });
+
+        playerNameInput.addEventListener('keydown', (e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') {
+                saveScoreBtn.click();
+            }
+        });
+
+        playAgainBtn.addEventListener('click', () => {
+            resetGame(true);
+        });
+
+        // Responsiivinen Canvas-koon päivitys
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = container.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Lukon mittasuhteet ruudun koon mukaan
+        function getLockGeometry() {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            const minDim = Math.min(w, h);
+            const outerRadius = Math.max(82, Math.min(minDim * 0.25, 138));
+            const innerRadius = outerRadius * 0.62;
+            const trackRadius = (outerRadius + innerRadius) / 2;
+
+            return {
+                w,
+                h,
+                cx: w / 2,
+                cy: h * 0.56,
+                outerRadius,
+                innerRadius,
+                trackRadius
+            };
+        }
+
+        // Pelilogiikan päivitys
+        function update(dt) {
+            // Päivitetään animaatiot
+            if (shackleOffset > 0) {
+                shackleOffset = Math.max(0, shackleOffset - dt * 65);
+            }
+            if (shakeTime > 0) {
+                shakeTime = Math.max(0, shakeTime - dt);
+            }
+            if (hitFlash > 0) {
+                hitFlash = Math.max(0, hitFlash - dt * 4);
+            }
+
+            // Partikkelien päivitys
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt * 2.4;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            // Liikutetaan viisaria
+            pinAngle = normalizeAngle(pinAngle + pinDirection * currentSpeed * dt);
+
+            const dist = angleDistance(pinAngle, targetAngle);
+
+            // Tarkistetaan onko viisari saapunut kohdealueelle
+            if (dist <= HIT_TOLERANCE) {
+                passedTarget = true;
+            } else if (passedTarget && dist > HIT_TOLERANCE * 1.18) {
+                // Viisari meni pallon ohi ilman painallusta -> Game Over!
+                triggerGameOver();
+            }
+        }
+
+        // Koko ruudun peittävän valtavan pankkiholvin oven piirto
+        function drawBankVault(w, h, cx, cy) {
+            ctx.save();
+
+            // 1. Holviseinän teräslevyt ja saumat koko ruudun taustalla
+            const wallGrad = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.1, cx, cy, Math.max(w, h) * 0.85);
+            wallGrad.addColorStop(0, '#263244');
+            wallGrad.addColorStop(0.55, '#161e29');
+            wallGrad.addColorStop(1, '#090d14');
+            ctx.fillStyle = wallGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Teräslevyjen saumaviivat taustaseinässä
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.lineWidth = 2;
+            const gridStep = Math.max(120, Math.min(w, h) * 0.28);
+            for (let gx = cx % gridStep; gx < w; gx += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(gx, 0);
+                ctx.lineTo(gx, h);
+                ctx.stroke();
+            }
+            for (let gy = cy % gridStep; gy < h; gy += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(0, gy);
+                ctx.lineTo(w, gy);
+                ctx.stroke();
+            }
+
+            // 2. Valtava holvin ovi, joka täyttää koko ruudun
+            const vaultRadius = Math.max(w, h) * 0.56;
+
+            // Holvin oven syvä kehysvarjo
+            ctx.beginPath();
+            ctx.arc(cx, cy, vaultRadius, 0, Math.PI * 2);
+            ctx.fillStyle = '#070a10';
+            ctx.fill();
+
+            // Holvin oven uloin massiivinen teräskehä
+            const doorGrad = ctx.createLinearGradient(0, 0, w, h);
+            doorGrad.addColorStop(0, '#475569');
+            doorGrad.addColorStop(0.28, '#293548');
+            doorGrad.addColorStop(0.65, '#1a2332');
+            doorGrad.addColorStop(1, '#0f1622');
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, vaultRadius * 0.96, 0, Math.PI * 2);
+            ctx.fillStyle = doorGrad;
+            ctx.fill();
+            ctx.lineWidth = Math.max(6, vaultRadius * 0.016);
+            ctx.strokeStyle = '#64748b';
+            ctx.stroke();
+
+            // Holvin oven sisempi syvennys
+            const innerDoorR = vaultRadius * 0.84;
+            const innerGrad = ctx.createRadialGradient(cx, cy - innerDoorR * 0.15, innerDoorR * 0.1, cx, cy, innerDoorR);
+            innerGrad.addColorStop(0, '#2d3a4f');
+            innerGrad.addColorStop(0.65, '#1b2434');
+            innerGrad.addColorStop(1, '#0d131d');
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, innerDoorR, 0, Math.PI * 2);
+            ctx.fillStyle = innerGrad;
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#090d16';
+            ctx.stroke();
+
+            // 3. Koko oven halkovat teräksiset vahvikepalkit ja lukitustangot
+            const barAngles = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4];
+            barAngles.forEach((ang, idx) => {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(ang);
+
+                const barThickness = idx % 2 === 0 ? Math.max(22, vaultRadius * 0.055) : Math.max(14, vaultRadius * 0.032);
+                const barLen = innerDoorR * 1.96;
+
+                ctx.fillStyle = 'rgba(9, 13, 22, 0.75)';
+                ctx.fillRect(-barLen / 2, -barThickness / 2 + 4, barLen, barThickness);
+
+                const barGrad = ctx.createLinearGradient(0, -barThickness / 2, 0, barThickness / 2);
+                barGrad.addColorStop(0, '#64748b');
+                barGrad.addColorStop(0.5, '#334155');
+                barGrad.addColorStop(1, '#1e293b');
+                ctx.fillStyle = barGrad;
+                ctx.fillRect(-barLen / 2, -barThickness / 2, barLen, barThickness);
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(-barLen / 2, -barThickness / 2, barLen, barThickness);
+                ctx.restore();
+            });
+
+            // 4. Holvin oven järeät teräsniitit kehällä
+            const rivetCount = 32;
+            const rivetRingR = vaultRadius * 0.90;
+            const rivetSize = Math.max(5, vaultRadius * 0.012);
+            for (let i = 0; i < rivetCount; i++) {
+                const a = (Math.PI * 2 * i) / rivetCount;
+                const rx = cx + Math.cos(a) * rivetRingR;
+                const ry = cy + Math.sin(a) * rivetRingR;
+
+                ctx.beginPath();
+                ctx.arc(rx, ry, rivetSize, 0, Math.PI * 2);
+                ctx.fillStyle = '#090d16';
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(rx - rivetSize * 0.25, ry - rivetSize * 0.25, rivetSize * 0.72, 0, Math.PI * 2);
+                ctx.fillStyle = '#64748b';
+                ctx.fill();
+            }
+
+            // 5. Holvin oven massiiviset saranat ja lukituspultit reunoilla
+            const boltCount = 5;
+            const boltSpacing = Math.min(h * 0.15, vaultRadius * 0.26);
+            const boltW = Math.max(36, w * 0.055);
+            const boltH = Math.max(18, vaultRadius * 0.036);
+
+            for (let i = 0; i < boltCount; i++) {
+                const by = cy + (i - (boltCount - 1) / 2) * boltSpacing;
+
+                // Vasemman reunan lukituspultit
+                const leftX = Math.max(10, cx - innerDoorR * 0.96);
+                const lGrad = ctx.createLinearGradient(0, by - boltH / 2, 0, by + boltH / 2);
+                lGrad.addColorStop(0, '#cbd5e1');
+                lGrad.addColorStop(0.5, '#64748b');
+                lGrad.addColorStop(1, '#1e293b');
+                ctx.fillStyle = lGrad;
+                ctx.beginPath();
+                ctx.roundRect(leftX, by - boltH / 2, boltW, boltH, 5);
+                ctx.fill();
+                ctx.strokeStyle = '#090d16';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Oikean reunan järeät saranat
+                const rightX = Math.min(w - boltW - 10, cx + innerDoorR * 0.96 - boltW);
+                ctx.fillStyle = lGrad;
+                ctx.beginPath();
+                ctx.roundRect(rightX, by - boltH * 0.75, boltW * 1.1, boltH * 1.5, 6);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // 6. Holvin oven valtava kahvapyörä (Spoked Vault Wheel) lukon takana
+            const wheelR = Math.min(w, h) * 0.36;
+            ctx.beginPath();
+            ctx.arc(cx, cy, wheelR, 0, Math.PI * 2);
+            ctx.lineWidth = Math.max(12, wheelR * 0.08);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+            ctx.stroke();
+
+            for (let s = 0; s < 6; s++) {
+                const sa = (Math.PI * 2 * s) / 6 + Math.PI / 6;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(sa) * wheelR, cy + Math.sin(sa) * wheelR);
+                ctx.lineWidth = Math.max(8, wheelR * 0.055);
+                ctx.strokeStyle = 'rgba(100, 116, 139, 0.22)';
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // Lukon ja elementtien piirto
+        function draw() {
+            const { w, h, cx, cy, outerRadius, innerRadius, trackRadius } = getLockGeometry();
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Piirretään valtava koko ruudun pankkiholvin ovi taustalle
+            drawBankVault(w, h, cx, cy);
+
+            ctx.save();
+
+            // Tärinäefekti virheen sattuessa
+            if (shakeTime > 0) {
+                const intensity = (shakeTime / 0.4) * 14;
+                const dx = (Math.random() - 0.5) * intensity * 2;
+                const dy = (Math.random() - 0.5) * intensity * 2;
+                ctx.translate(dx, dy);
+            }
+
+            // 1. Lukon kiinnityssilmukka holvin ovessa + teräksinen sanka (Shackle)
+            const shackleWidth = outerRadius * 1.05;
+            const shackleHeight = outerRadius * 0.92;
+            const shackleThickness = outerRadius * 0.24;
+            const shackleY = cy - outerRadius * 0.65 - shackleOffset;
+
+            // Teräksinen seinäkiinnike (Padlock Hasp) suoraan holvin ovessa
+            const haspW = shackleThickness * 1.9;
+            const haspH = shackleThickness * 2.3;
+            const haspY = shackleY - shackleHeight * 0.55 - haspH * 0.35;
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.roundRect(cx - haspW / 2, haspY, haspW, haspH, 8);
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#64748b';
+            ctx.stroke();
+
+            // Kiinnikkeen ruuvit
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.arc(cx, haspY + 10, 3.5, 0, Math.PI * 2);
+            ctx.arc(cx, haspY + haspH - 10, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, shackleY - shackleHeight * 0.22, shackleWidth / 2, Math.PI, 0, false);
+            ctx.lineTo(cx + shackleWidth / 2, cy);
+            ctx.moveTo(cx - shackleWidth / 2, shackleY - shackleHeight * 0.22);
+            ctx.lineTo(cx - shackleWidth / 2, cy);
+
+            ctx.lineWidth = shackleThickness;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.stroke();
+
+            // Sangan kiilto
+            ctx.lineWidth = shackleThickness * 0.32;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.stroke();
+            ctx.restore();
+
+            // 2. Lukon ulkorunko (tummansininen/metallinen ympyrä)
+            ctx.beginPath();
+            ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+
+            // Ulkoreunan korostus (välähtää osumasta)
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = hitFlash > 0
+                ? `rgba(74, 222, 128, ${0.4 + hitFlash * 0.6})`
+                : '#334155';
+            ctx.stroke();
+
+            // 3. Sisempi rata (ura, jossa viisari ja pallo liikkuvat)
+            ctx.beginPath();
+            ctx.arc(cx, cy, trackRadius, 0, Math.PI * 2);
+            ctx.lineWidth = outerRadius - innerRadius;
+            ctx.strokeStyle = '#0f172a';
+            ctx.stroke();
+
+            // 4. Sisäympyrä (lukon keskiö)
+            ctx.beginPath();
+            ctx.arc(cx, cy, innerRadius, 0, Math.PI * 2);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#334155';
+            ctx.stroke();
+
+            // 5. Keltainen kohdepallo (Target)
+            const targetX = cx + Math.cos(targetAngle) * trackRadius;
+            const targetY = cy + Math.sin(targetAngle) * trackRadius;
+            const targetRadius = (outerRadius - innerRadius) * 0.38;
+
+            // Varsinainen keltainen pallo ilman haaleaa ulkokehää
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, targetRadius, 0, Math.PI * 2);
+            ctx.fillStyle = '#facc15';
+            ctx.fill();
+
+            // 6. Punainen tiirikkaviisari (Pin / Line)
+            const pinInnerR = innerRadius + 4;
+            const pinOuterR = outerRadius - 4;
+            const p1x = cx + Math.cos(pinAngle) * pinInnerR;
+            const p1y = cy + Math.sin(pinAngle) * pinInnerR;
+            const p2x = cx + Math.cos(pinAngle) * pinOuterR;
+            const p2y = cy + Math.sin(pinAngle) * pinOuterR;
+
+            ctx.beginPath();
+            ctx.moveTo(p1x, p1y);
+            ctx.lineTo(p2x, p2y);
+            ctx.lineWidth = Math.max(7, (outerRadius - innerRadius) * 0.24);
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#f43f5e';
+            ctx.stroke();
+
+            // Viisarin kirkas ydin
+            ctx.beginPath();
+            ctx.moveTo(p1x, p1y);
+            ctx.lineTo(p2x, p2y);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#fda4af';
+            ctx.stroke();
+
+            // 7. Keskellä oleva suuri pisteluku
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = `700 ${Math.round(innerRadius * 0.72)}px 'Fredoka', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(score.toString(), cx, cy + 2);
+
+            // 8. Osumapartikkelit
+            particles.forEach((p) => {
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        // Pääpelisilmukka
+        function gameLoop(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.05); // Maksimi 50ms askel
+            lastFrameTime = timestamp;
+
+            pollGamepad();
+            update(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Käynnistetään peli alustusruudussa
+        resizeCanvas();
+        applyLanguage('en');
+        bestDisplay.textContent = bestScore;
+        spawnNextTarget(true);
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
