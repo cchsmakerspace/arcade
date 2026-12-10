@@ -76,7 +76,7 @@ function movePipes() {
 function drawPipes() {
     ctx.clearRect(0, 0, game.width, game.height);
     ctx.beginPath();
-    ctx.fillStyle = 'rgb(240, 245, 245)';
+    ctx.fillStyle = 'rgb(37, 253, 253)';
     ctx.rect(0,0,800,600);
     ctx.fill();
     for (let i = 0; i < pipes.length; i++) {
